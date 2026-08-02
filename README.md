@@ -1,57 +1,51 @@
 # Emberglide
 
-A baby sugar glider follows a trail of fireflies home through a twilight jungle canopy.
+**A twilight river glide. Follow the fireflies home.**
 
-Built with Three.js as a single-file, mobile-first game. Part of a series comparing what different model tiers can build in one sitting: this one is the **deepseek v4 flash max** take on the genre (sibling project: [orbit-runner](https://github.com/limchinhan123/orbit-runner)).
+You are a little glider on a glowing river at dusk. Steer through the canopy, catch fireflies to keep your glow alive, ride waterfall updrafts, and follow the lantern-lit course home to the Great Lantern Tree at the end of the river.
 
-![Gameplay](gameplay.png)
+**▶ Play now: https://167.235.61.72.nip.io/emberglide/** — no install, no assets to load. Works best on a phone: tilt to steer. Desktop: A/D steer, W/S climb and dive.
 
-## Play it
+## Screenshots
 
-**Live:** https://167.235.61.72.nip.io/emberglide/
+| | |
+|---|---|
+| **Start** — the twilight canopy awaits | **Waterfall** — glowing falls with updrafts |
+| ![Start](assets/start.png) | ![Waterfall](assets/waterfall.png) |
+| **Mid-flight** — fireflies light the way | **Payoff** — home, the Great Lantern Tree |
+| ![Gameplay](assets/gameplay.png) | ![End panel](assets/payoff-panel.png) |
 
-Open on your phone for the full experience.
+## What's in the river
+
+- **A single-file Three.js 0.164.1 game.** Everything — scene, physics, audio, UI — is one HTML file. No assets, no build step, no server logic.
+- **Procedural audio.** Ambient music, wind that swells with speed, whoosh on updrafts, checkpoint chimes, a rising sparkle twinkle when you catch a firefly, splash, bonk, and win/lose jingles. All synthesized in-browser. M toggles music.
+- **Tilt controls on mobile** (gyro), keyboard + touch on desktop.
+- **Deterministic course.** Seeded random streams mean every run flies the same river, so score is a fair test of skill, not luck.
+- **10 glowing waterfalls** on alternating banks, each with an updraft and soft mist.
+- **800+ fireflies** — collectible chains and ambient drifts — plus checkpoint lanterns every 60 units.
+- **A real ending.** Glide into the Great Lantern Tree clearing: a burst of ~55 warm sparks erupts and the HOME panel lands. The tree glows on the horizon the whole way down, so the journey always has a destination.
+- **Clock-driven physics.** Movement is time-based, so the game plays identically at any frame rate.
+- ACES tone mapping, mobile-first cameras (portrait and landscape), pure-primitive art style.
 
 ## Controls
 
-| Device | Control |
+| Input | Action |
 |---|---|
-| Phone (gyroscope) | Tilt to steer — the glider follows your phone |
-| Phone (fallback) | Drag anywhere to steer |
-| Keyboard | `A` / `D` steer · `W` climb · `S` dive · arrows work too |
+| Tilt up / W | Climb |
+| Tilt down / S | Dive |
+| A / D | Steer left / right |
+| R | Restart |
+| M | Music on/off |
 
-## How to play
+## How it's built, and what the build taught me
 
-- **Follow the fireflies.** Each one you catch refills your glow.
-- **Glow is your fuel.** When it empties, you stall and fall toward the river.
-- **Ride the waterfall updrafts** to climb for free.
-- **Beware branches** — hitting one knocks the light out of you.
-- **Lantern posts** mark checkpoints. Reach the Lantern Tree to win.
-- Three hearts. The river is cold, and it only takes three dips.
-
-## Scoring
-
-- **+10** per firefly
-- **+100** per heart remaining
-- **+1** per 10 units of distance flown
-- Total = flies × 10 + distance + hearts × 100
+- **One file is a deployment.** Deploys are `cp` + md5 + HTTP-check. One artifact, atomic, verifiable. No bundle drift.
+- **Deterministic streams per feature batch.** The course uses one seeded RNG, the canopy another, waterfalls a fourth. Adding features can't shift the course a pixel, and QA baselines stay comparable run to run.
+- **Speed-independence has a QA discipline.** A `?fast=N` debug multiplier exists for headless testing — but only `?fast=32` reproduces real play exactly. Fast-forwarding breaks fly counts; the baseline is the baseline.
+- **Module scope blocks `eval`.** Debug hooks must be explicit `window.*` globals in a debug copy, and are stripped before deploy. No `eval`, no surprises.
+- **Balance-fair by construction.** A no-input "drone" run finishes clean with all hearts; steering is rewarded with more fireflies. Fairness is a property you test, not a wish.
+- **The vision model can't see the waterfalls.** Translucent blue-white sheets at dusk read as light pillars to every vision pass — pixel analysis and geometry checks beat eyeballing screenshots.
 
 ## Tech
 
-- Single `index.html`, zero dependencies beyond Three.js 0.164.1 (imported from jsdelivr)
-- ACES tone mapping, soft shadow pass, bloom-free glow built from sprites and additive materials
-- Procedural audio (WebAudio): wind, chimes, splashes, wing flutter — no audio files
-- Procedural world: seeded `mulberry32` RNG, deterministic course every run
-- Device orientation (gyroscope) with touch and keyboard fallbacks, portrait and landscape camera branches
-- `?fast=N` query param multiplies the physics substep count for testing/QA at high speed
-
-## Run locally
-
-```bash
-python3 -m http.server 8787
-# open http://localhost:8787/emberglide/  (or serve the folder directly)
-```
-
-## The course
-
-20 firefly chains at 60-unit intervals along a 1230-unit gliding river canyon, wrapped in fog, foliage, waterfalls and lantern-light. The world is deterministic: seed `20260802`.
+Three.js 0.164.1 (ES modules via jsdelivr) · Web Audio API · single HTML file · nginx-hosted
