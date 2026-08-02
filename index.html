@@ -70,7 +70,7 @@ canvas{display:block}
     <div class="stat">HEARTS<br><span id="hearts"></span></div>
   </div>
   <div id="row">
-    <div id="tip"><span class="desktop-only">A / D STEER · W / S CLIMB &amp; DIVE · R RESTART · M MUSIC</span><span class="mobile-only">TILT TO GLIDE · TILT FORWARD TO DIVE · RECENTER IF IT DRIFTS</span></div>
+    <div id="tip"><span class="desktop-only">A / D STEER · W / S CLIMB &amp; DIVE · R RESTART · M MUSIC</span><span class="mobile-only">TILT TO GLIDE · TILT UP TO CLIMB · TILT DOWN TO DIVE · RECENTER IF IT DRIFTS</span></div>
     <div style="display:flex;gap:10px">
       <button class="btn" id="recenter">RECENTER</button>
       <button class="btn" id="sound">MUSIC: ON</button>
@@ -286,9 +286,12 @@ const trunkMat=new THREE.MeshStandardMaterial({color:'#6a4a72',roughness:1});
 const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,trunkCount);
 const folCount=130;
 const folGeo=new THREE.IcosahedronGeometry(1.25,0);
-const folMat=new THREE.MeshStandardMaterial({color:'#5a8a6a',roughness:1,flatShading:true});
+const folMat=new THREE.MeshStandardMaterial({color:'#6fae78',roughness:0.9,flatShading:true,emissive:0x1f4a33,emissiveIntensity:0.45});
 const foliage=new THREE.InstancedMesh(folGeo,folMat,folCount);
+const folGeo2=new THREE.IcosahedronGeometry(0.85,0);
+const foliage2=new THREE.InstancedMesh(folGeo2,folMat,folCount);
 const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),eul=new THREE.Euler(),v3=new THREE.Vector3(),s3=new THREE.Vector3();
+const rng3=mulberry32(20260804); /* canopy lobe offsets: own stream, course untouched */
 for(let i=0;i<trunkCount;i++){
   const side=rng()<0.5?-1:1;
   const x=side*(6.5+rng()*20),z=-60-rng()*1160,y=2.5+rng()*1.2;
@@ -299,15 +302,20 @@ for(let i=0;i<trunkCount;i++){
   const fs=0.8+rng()*1.1;
   s3.set(fs,fs*0.9+rng()*0.5,fs);
   m4.compose(v3.set(x+(rng()*2-1)*1.4,y+3+rng()*2.2,z),q,s3);foliage.setMatrixAt(i,m4);
+  eul.set(0,rng3()*Math.PI,0);q.setFromEuler(eul);
+  const ls=0.7+rng3()*0.5;
+  s3.set(ls,ls*0.85,ls);
+  m4.compose(v3.set(x+(rng3()*2-1)*1.8,y+3.6+rng3()*1.6,z+(rng3()*2-1)*1.2),q,s3);foliage2.setMatrixAt(i,m4);
 }
-trunks.instanceMatrix.needsUpdate=true;foliage.instanceMatrix.needsUpdate=true;
+trunks.instanceMatrix.needsUpdate=true;foliage.instanceMatrix.needsUpdate=true;foliage2.instanceMatrix.needsUpdate=true;
 const folColors=new Float32Array(folCount*3);
 for(let i=0;i<folCount;i++){
-  const c=new THREE.Color(0x4a7a5a).lerp(new THREE.Color(i%3===0?0x5f9a6a:0x3f6a58),rng()*0.7);
+  const c=new THREE.Color(0x5f9a6a).lerp(new THREE.Color(i%3===0?0x78b878:0x4f8a62),rng()*0.7);
   folColors[i*3]=c.r;folColors[i*3+1]=c.g;folColors[i*3+2]=c.b;
 }
 foliage.instanceColor=new THREE.InstancedBufferAttribute(folColors,3);
-world.add(trunks);world.add(foliage);
+foliage2.instanceColor=new THREE.InstancedBufferAttribute(folColors,3);
+world.add(trunks);world.add(foliage);world.add(foliage2);
 
 /* ---- v2: bank trees, plants, vines, mushrooms, animals (own rng stream, keeps course layout) ---- */
 const rng2=mulberry32(20260803);
@@ -334,7 +342,7 @@ for(let i=0;i<bankN;i++){
 bankTrunks.instanceMatrix.needsUpdate=true;bankFoliage.instanceMatrix.needsUpdate=true;
 const bankColors=new Float32Array(bankN*2*3);
 for(let i=0;i<bankN*2;i++){
-  const c=new THREE.Color(0x5a8a6a).lerp(new THREE.Color(i%2?0x5f9a6a:0x4a7a5c),rng2()*0.6);
+  const c=new THREE.Color(0x689e70).lerp(new THREE.Color(i%2?0x72b074:0x548a5e),rng2()*0.6);
   bankColors[i*3]=c.r;bankColors[i*3+1]=c.g;bankColors[i*3+2]=c.b;
 }
 bankFoliage.instanceColor=new THREE.InstancedBufferAttribute(bankColors,3);
@@ -442,15 +450,16 @@ for(let i=0;i<7;i++){
 }
 
 /* ambient fireflies */
-const ambN=340;
+const ambN=460;
 const ambGeo=new THREE.BufferGeometry();
 {const pos=new Float32Array(ambN*3);
- for(let i=0;i<ambN;i++){pos[i*3]=(rng()*2-1)*22;pos[i*3+1]=rng()*8;pos[i*3+2]=-60-rng()*1160;}
+ for(let i=0;i<ambN;i++){const r=i<340?rng:rng2;
+   pos[i*3]=(r()*2-1)*30;pos[i*3+1]=r()*8;pos[i*3+2]=-60-r()*1160;}
  ambGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));}
-const ambFlies=new THREE.Points(ambGeo,new THREE.PointsMaterial({map:fireflyTex,color:0xffd990,size:2.0,sizeAttenuation:true,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+const ambFlies=new THREE.Points(ambGeo,new THREE.PointsMaterial({map:fireflyTex,color:0xffd990,size:2.2,sizeAttenuation:true,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
 world.add(ambFlies);
 const ambSeed=[];
-for(let i=0;i<ambN;i++)ambSeed.push({ph:rng()*Math.PI*2,sp:0.2+rng()*0.6,amp:0.6+rng()*1.6});
+for(let i=0;i<ambN;i++){const r=i<340?rng:rng2;ambSeed.push({ph:r()*Math.PI*2,sp:0.2+r()*0.6,amp:0.6+r()*1.6});}
 
 /* sparkle pool */
 const spkN=60;
@@ -494,16 +503,16 @@ for(let ci=0;ci<chainsN;ci++){
   for(let i=0;i<n;i++){
     const sp=new THREE.Sprite(chainFlyMat);
     const halo=new THREE.Sprite(chainHaloMat);halo.scale.set(4.2,4.2,1);sp.add(halo);
-    sp.position.set((rng()*2-1)*3.2,1.1+rng()*2.4,cz+(rng()*2-1)*1.6);
+    sp.position.set((rng()*2-1)*6.5,1.1+rng()*2.4,cz+(rng()*2-1)*2.2);
     sp.scale.set(1.4,1.4,1);
     sp.userData={seed:rng()*Math.PI*2,baseY:sp.position.y,on:true};
     world.add(sp);flies.push(sp);
   }
   /* stragglers between clusters: continuous guidance */
-  for(let k=0;k<4;k++){
+  for(let k=0;k<8;k++){
     const sp=new THREE.Sprite(chainFlyMat);
     const halo=new THREE.Sprite(chainHaloMat);halo.scale.set(3.6,3.6,1);sp.add(halo);
-    sp.position.set((rng2()*2-1)*2.5,0.8+rng2()*1.8,cz-30);
+    sp.position.set((rng2()*2-1)*5.5,0.8+rng2()*2.2,cz-26-rng2()*10);
     sp.userData={seed:rng2()*Math.PI*2,baseY:sp.position.y,on:true};
     world.add(sp);flies.push(sp);
   }
@@ -520,7 +529,7 @@ for(let ci=0;ci<chainsN;ci++){
 
 /* branches */
 const branchMat=new THREE.MeshStandardMaterial({color:'#3a2a3a',roughness:1});
-const branchLeaf=new THREE.MeshStandardMaterial({color:'#2e4a40',roughness:1,flatShading:true});
+const branchLeaf=new THREE.MeshStandardMaterial({color:'#3d6a52',roughness:1,flatShading:true});
 function makeBranch(x,y,len,angle){
   const g=new THREE.Group();
   const log=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,len,6),branchMat);
@@ -693,7 +702,7 @@ window.addEventListener('deviceorientation',e=>{
   const gs=lastGamma-baseGamma,bs=lastBeta-baseBeta;
   const g=Math.sign(gs)*Math.max(0,Math.abs(gs)-dz),b=Math.sign(bs)*Math.max(0,Math.abs(bs)-dz);
   steerT=clamp(g/30,-1,1);
-  pitchT=clamp(-b/30,-1,1); /* top away = dive */
+  pitchT=clamp(b/30,-1,1); /* top up = climb, top down = dive */
 },true);
 function recenterGyro(){
   if(lastGamma!==null&&lastBeta!==null){baseGamma=lastGamma;baseBeta=lastBeta;}
