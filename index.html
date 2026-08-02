@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a1030">
+<title>Emberglide — follow the fireflies home</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1030;color:#f4e9ff;font-family:ui-rounded,'SF Pro Rounded','Nunito',system-ui,-apple-system,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;z-index:2}
+#brand{font-size:11px;letter-spacing:.3em;color:#e8b8ff;text-shadow:0 2px 12px #0008;opacity:.9}
+#brand b{display:block;font-size:22px;letter-spacing:.22em;color:#fff;text-shadow:0 2px 18px #ff9a6a88}
+#stats{display:flex;align-items:center;gap:14px;justify-content:flex-end}
+.stat{font-size:11px;letter-spacing:.18em;color:#d9c6ff;text-align:right;text-shadow:0 2px 8px #000a}
+.stat b{font-size:20px;color:#ffd98a;font-variant-numeric:tabular-nums}
+#glowWrap{width:min(38vw,210px);height:10px;border-radius:99px;background:#ffffff22;border:1px solid #ffffff33;overflow:hidden;margin-top:5px}
+#glow{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#7dffb0,#ffd27a,#ff7a6a);transition:filter .2s}
+#hearts{font-size:17px;letter-spacing:3px}
+.heart{color:#ff5f7a;text-shadow:0 0 10px #ff5f7a88}
+.heart.off{color:#ffffff2e;text-shadow:none}
+#row{display:flex;justify-content:space-between;align-items:flex-end}
+#tip{font-size:10px;letter-spacing:.14em;color:#cdb8f0;text-shadow:0 2px 8px #000a;max-width:70vw;line-height:1.7}
+.btn{pointer-events:auto;border:1px solid #ffd98a77;border-radius:999px;background:#241640cc;color:#ffe9b8;padding:11px 15px;font-size:10px;font-weight:800;letter-spacing:.16em;cursor:pointer;font-family:inherit;min-height:44px}
+.btn:hover{background:#38205ecc}
+#recenter{display:none}
+#sound{display:block}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 120%,transparent 30%,#0d0722dd 88%);z-index:5;text-align:center}
+.card{max-width:480px;margin:0 22px;padding:38px 34px;border:1px solid #ffd98a44;background:#1c1136d9;border-radius:22px;box-shadow:0 24px 90px #0009,inset 0 1px 0 #ffffff1a;backdrop-filter:blur(6px)}
+.card h1{margin:0;font-size:52px;letter-spacing:.14em;color:#fff;text-shadow:0 0 34px #ff9a6a99,0 4px 22px #000a}
+.card h1 span{color:#ffd98a}
+.card .tag{font-size:13px;letter-spacing:.24em;color:#e8b8ff;margin:10px 0 18px}
+.card p{font-size:13.5px;line-height:1.75;color:#d9c6ff;margin:0 0 6px}
+.card .hint{font-size:11px;color:#a88fd8;line-height:1.6;margin-top:12px}
+.card button{pointer-events:auto;margin-top:20px;border:none;border-radius:999px;background:linear-gradient(135deg,#ffb86b,#ff7e5f);color:#2a0f14;padding:15px 40px;font-size:14px;font-weight:900;letter-spacing:.2em;cursor:pointer;font-family:inherit;box-shadow:0 10px 34px #ff7e5f55}
+.card button:hover{filter:brightness(1.08)}
+.card button:active{transform:translateY(1px)}
+#flash{position:fixed;inset:0;display:grid;place-items:center;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s}
+#flash div{font-size:22px;letter-spacing:.34em;font-weight:900;color:#ffd98a;text-shadow:0 0 26px #ff9a6a,0 3px 14px #000c;background:#24164088;padding:12px 26px;border-radius:99px;border:1px solid #ffd98a55}
+#flash.show{opacity:1}
+#centerFlash{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;font-size:11px;letter-spacing:.3em;font-weight:900;color:#8dffb0;text-shadow:0 0 16px #2aff8544;opacity:0;transition:opacity .3s}
+#centerFlash.show{opacity:1}
+.statsLine{font-size:13px;color:#d9c6ff;margin:4px 0;letter-spacing:.06em}
+.statsLine b{color:#ffd98a;font-variant-numeric:tabular-nums}
+#totalLine{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff22;font-size:17px;color:#fff;letter-spacing:.1em}
+#totalLine b{color:#ffd98a;font-size:22px}
+.hidden{display:none}
+@media(max-width:600px){
+  #brand{font-size:9px}
+  #brand b{font-size:16px}
+  .stat{font-size:9px}
+  .stat b{font-size:16px}
+  #recenter{display:block;pointer-events:auto}
+  .card{padding:28px 22px;width:min(90vw,400px)}
+  .card h1{font-size:40px}
+  .card button{width:100%;min-height:52px}
+  #glowWrap{width:44vw}
+  .desktop-only{display:none}
+}
+@media(min-width:601px){.mobile-only{display:none}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="brand"><b>EMBERGLIDE</b>TWILIGHT CANOPY · FOLLOW THE LIGHT</div>
+  <div id="stats">
+    <div class="stat">GLOW<div id="glowWrap"><div id="glow"></div></div></div>
+    <div class="stat">FIREFLIES<br><b id="score">0</b></div>
+    <div class="stat">HEARTS<br><span id="hearts"></span></div>
+  </div>
+  <div id="row">
+    <div id="tip"><span class="desktop-only">A / D STEER · W / S CLIMB &amp; DIVE · R RESTART · M MUSIC</span><span class="mobile-only">TILT TO GLIDE · TILT FORWARD TO DIVE · RECENTER IF IT DRIFTS</span></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn" id="recenter">RECENTER</button>
+      <button class="btn" id="sound">MUSIC: ON</button>
+    </div>
+  </div>
+</div>
+<div id="centerFlash">CENTERED</div>
+<div id="flash"><div id="flashText"></div></div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <h1>EMBER<span>GLIDE</span></h1>
+    <div class="tag">FOLLOW THE FIREFLIES HOME</div>
+    <p>Night is falling over the jungle. A little glider, too far from the nest, must ride the warm air home to the Great Lantern Tree.</p>
+    <p>Gather fireflies to keep your glow alive. Dodge the branches. Ride the waterfalls' updrafts. The river below is cold, and the mist is hungry.</p>
+    <p class="hint"><span class="desktop-only">Steer with A / D. Climb with W, dive with S. Space or Enter to begin.</span><span class="mobile-only">Hold your phone level and tap begin. Tilt left and right to turn, tilt forward to dive, back to climb. Tap RECENTER whenever the glide drifts.</span></p>
+    <button id="go">BEGIN THE GLIDE</button>
+  </div>
+</div>
+
+<div class="panel hidden" id="end">
+  <div class="card">
+    <h1 id="endTitle">HOME</h1>
+    <div class="tag" id="endTag"></div>
+    <div class="statsLine">FIREFLIES <b id="sFlies">0</b> × 10</div>
+    <div class="statsLine">DISTANCE <b id="sDist">0</b></div>
+    <div class="statsLine">HEARTS LEFT <b id="sHearts">0</b> × 100</div>
+    <div id="totalLine">TOTAL&nbsp;&nbsp;<b id="sTotal">0</b></div>
+    <button id="again">GLIDE AGAIN</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+
+/* ============================================================
+   EMBERGLIDE — a twilight canopy glider
+   Single-file Three.js. Gyroscope + keyboard + touch fallback.
+   ============================================================ */
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+function mulberry32(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const rng=mulberry32(20260802);
+
+/* ---------- canvas textures ---------- */
+function radialTex(inner,outer,innerColor,outerColor,size=128){
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const g=c.getContext('2d');const gr=g.createRadialGradient(size/2,size/2,1,size/2,size/2,size/2);
+  gr.addColorStop(0,innerColor);gr.addColorStop(inner,outerColor);gr.addColorStop(outer,outerColor);
+  g.fillStyle=gr;g.fillRect(0,0,size,size);return c;
+}
+function makeTex(canvas,repeatX=1,repeatY=1){
+  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);return t;
+}
+const fireflyTex=new THREE.CanvasTexture(radialTex(0.25,1,'#fff3c0','rgba(255,190,80,0)'));
+const glowTex=new THREE.CanvasTexture(radialTex(0.3,1,'#ffd9a8','rgba(255,150,90,0)'));
+const mistTex=new THREE.CanvasTexture(radialTex(0.15,1,'rgba(210,190,255,0.9)','rgba(190,160,255,0)'));
+const shadowTex=new THREE.CanvasTexture(radialTex(0.4,1,'rgba(10,5,20,0.55)','rgba(10,5,20,0)'));
+
+function leafCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');
+  const gr=g.createRadialGradient(64,64,6,64,64,62);
+  gr.addColorStop(0,'rgba(70,120,80,0.95)');gr.addColorStop(0.6,'rgba(40,86,62,0.85)');gr.addColorStop(1,'rgba(26,58,44,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+  return c;
+}
+const leafTex=makeTex(leafCanvas());
+const leafMat=new THREE.MeshBasicMaterial({map:leafTex,alphaTest:0.42,side:THREE.DoubleSide,transparent:true,color:0xcfe8d8,depthWrite:false});
+
+function waterCanvas(){
+  const c=document.createElement('canvas');c.width=128;c.height=128;
+  const g=c.getContext('2d');
+  g.fillStyle='#4a3a86';g.fillRect(0,0,128,128);
+  for(let i=0;i<40;i++){
+    const y=Math.random()*128,x=Math.random()*128,w=10+Math.random()*40;
+    g.strokeStyle=`rgba(190,170,255,${0.10+Math.random()*0.22})`;
+    g.lineWidth=1+Math.random()*2;g.beginPath();g.moveTo(x,y);
+    g.bezierCurveTo(x+w*0.3,y+Math.random()*6-3,x+w*0.6,y+Math.random()*6-3,x+w,y);
+    g.stroke();
+  }
+  return c;
+}
+const waterTex=makeTex(waterCanvas(),8,16);
+const fallTex=makeTex(waterCanvas(),2,6);
+
+function skyCanvas(){
+  const c=document.createElement('canvas');c.width=64;c.height=512;
+  const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,512);
+  gr.addColorStop(0,'#120b2e');gr.addColorStop(0.42,'#3b2460');gr.addColorStop(0.7,'#7a3f63');
+  gr.addColorStop(0.88,'#c96a5a');gr.addColorStop(1,'#e8a06a');
+  g.fillStyle=gr;g.fillRect(0,0,64,512);
+  return c;
+}
+const skyTex=makeTex(skyCanvas(),1,1);skyTex.colorSpace=THREE.SRGBColorSpace;
+
+/* ---------- renderer / scene ---------- */
+let renderer;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true});
+}catch(e){
+  document.getElementById('start').querySelector('p').innerHTML='WebGL is not available on this device, so the canopy stays dark tonight.';
+  document.getElementById('go').style.display='none';
+  throw e;
+}
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+document.body.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#241640');
+const FOG_NEAR=55,FOG_FAR=300;
+scene.fog=new THREE.Fog('#2a1a44',FOG_NEAR,FOG_FAR);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,1200);
+
+/* sky dome + stars + moon */
+const sky=new THREE.Mesh(new THREE.SphereGeometry(900,24,16),
+  new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false}));
+scene.add(sky);
+const starsGeo=new THREE.BufferGeometry();
+{const N=380,pos=new Float32Array(N*3);
+ for(let i=0;i<N;i++){const a=rng()*Math.PI*2,r=500+rng()*300,h=40+rng()*380;
+   pos[i*3]=Math.cos(a)*r;pos[i*3+1]=h;pos[i*3+2]=Math.sin(a)*r;}
+ starsGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));}
+const stars=new THREE.Points(starsGeo,new THREE.PointsMaterial({color:0xffe9c9,size:1.7,sizeAttenuation:true,transparent:true,opacity:0.85,fog:false,depthWrite:false}));
+scene.add(stars);
+const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffe2b8,fog:false,depthWrite:false,transparent:true}));
+moon.position.set(-170,85,-520);moon.scale.set(110,110,1);scene.add(moon);
+
+/* lights — twilight hemi + moon key + warm rim */
+scene.add(new THREE.HemisphereLight('#8d7bd8','#2a1c44',1.05));
+const moonLight=new THREE.DirectionalLight('#ffd9a8',1.25);
+moonLight.position.set(-170,120,-520);scene.add(moonLight);
+const rim=new THREE.DirectionalLight('#ff9a6a',0.55);
+rim.position.set(0,6,45);scene.add(rim);
+
+/* ---------- world ---------- */
+const world=new THREE.Group();scene.add(world);
+
+/* river */
+const river=new THREE.Mesh(new THREE.PlaneGeometry(560,1500,1,1),
+  new THREE.MeshStandardMaterial({map:waterTex,emissive:0x3a2f6a,emissiveMap:waterTex,emissiveIntensity:0.75,roughness:0.5,metalness:0.15,transparent:true,opacity:0.92}));
+river.rotation.x=-Math.PI/2;river.position.set(0,-5.8,-580);world.add(river);
+const riverbed=new THREE.Mesh(new THREE.PlaneGeometry(560,1500),new THREE.MeshStandardMaterial({color:'#17102e'}));
+riverbed.rotation.x=-Math.PI/2;riverbed.position.set(0,-6.4,-580);world.add(riverbed);
+
+/* canopy layers above */
+for(const [y,rep,tint] of [[28,26,0x2c4a3f],[35,22,0x27403a],[43,18,0x23363f]]){
+  const cp=new THREE.Mesh(new THREE.PlaneGeometry(900,1700),
+    new THREE.MeshBasicMaterial({map:makeTex(leafCanvas(),rep,Math.round(rep*1.9)),alphaTest:0.45,side:THREE.DoubleSide,color:tint,transparent:true,depthWrite:false}));
+  cp.rotation.x=-Math.PI/2;cp.position.set(0,y,-620);world.add(cp);
+}
+
+/* distant silhouette pines */
+const silMat=new THREE.MeshStandardMaterial({color:'#19122e',roughness:1,flatShading:true});
+for(let i=0;i<64;i++){
+  const h=9+rng()*10;
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(1.4+h*0.16,h,5),silMat);
+  const side=rng()<0.5?-1:1;
+  cone.position.set(side*(30+rng()*55),h/2-1,-100-rng()*1150);
+  cone.rotation.y=rng()*Math.PI;world.add(cone);
+}
+
+/* near trees: instanced trunks + foliage */
+const trunkCount=130;
+const trunkGeo=new THREE.CylinderGeometry(0.16,0.3,5,6);
+const trunkMat=new THREE.MeshStandardMaterial({color:'#33233f',roughness:1});
+const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,trunkCount);
+const folCount=130;
+const folGeo=new THREE.IcosahedronGeometry(1.25,0);
+const folMat=new THREE.MeshStandardMaterial({color:'#2b4038',roughness:1,flatShading:true});
+const foliage=new THREE.InstancedMesh(folGeo,folMat,folCount);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),eul=new THREE.Euler(),v3=new THREE.Vector3(),s3=new THREE.Vector3();
+for(let i=0;i<trunkCount;i++){
+  const side=rng()<0.5?-1:1;
+  const x=side*(6.5+rng()*20),z=-60-rng()*1160,y=2.5+rng()*1.2;
+  eul.set(0,rng()*Math.PI,0);q.setFromEuler(eul);
+  s3.set(0.8+rng()*0.6,1,0.8+rng()*0.6);
+  m4.compose(v3.set(x,y,z),q,s3);trunks.setMatrixAt(i,m4);
+  eul.set(0,rng()*Math.PI,0);q.setFromEuler(eul);
+  const fs=0.8+rng()*1.1;
+  s3.set(fs,fs*0.9+rng()*0.5,fs);
+  m4.compose(v3.set(x+(rng()*2-1)*1.4,y+3+rng()*2.2,z),q,s3);foliage.setMatrixAt(i,m4);
+}
+trunks.instanceMatrix.needsUpdate=true;foliage.instanceMatrix.needsUpdate=true;
+const folColors=new Float32Array(folCount*3);
+for(let i=0;i<folCount;i++){
+  const c=new THREE.Color(0x2b4038).lerp(new THREE.Color(i%3===0?0x33504a:0x243a3c),rng()*0.7);
+  folColors[i*3]=c.r;folColors[i*3+1]=c.g;folColors[i*3+2]=c.b;
+}
+foliage.instanceColor=new THREE.InstancedBufferAttribute(folColors,3);
+world.add(trunks);world.add(foliage);
+
+/* drifting foreground leaves (recycled around player) */
+const fgCount=34;
+const fgGeo=new THREE.PlaneGeometry(1.7,1.15);
+const fgLeaves=new THREE.InstancedMesh(fgGeo,leafMat,fgCount);
+fgLeaves.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+const fgAnchors=[];
+for(let i=0;i<fgCount;i++){
+  const side=rng()<0.5?-1:1;
+  fgAnchors.push({side,x:(11+rng()*15)*side,y:-4+rng()*14,off:5+rng()*52,rot:rng()*Math.PI,sp:0.4+rng()*0.7});
+}
+world.add(fgLeaves);
+
+/* mist */
+const mists=[];
+for(let i=0;i<7;i++){
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,color:0xc9b4f2,transparent:true,opacity:0.10,depthWrite:false,fog:false}));
+  sp.material.opacity=0.09+rng()*0.08;
+  sp.position.set((rng()*2-1)*26,-2.5+rng()*4,-(i*170)+rng()*60);
+  sp.scale.set(38+rng()*30,10+rng()*8,1);
+  sp.userData.base=sp.position.clone();sp.userData.speed=0.15+rng()*0.3;
+  world.add(sp);mists.push(sp);
+}
+
+/* ambient fireflies */
+const ambN=90;
+const ambGeo=new THREE.BufferGeometry();
+{const pos=new Float32Array(ambN*3);
+ for(let i=0;i<ambN;i++){pos[i*3]=(rng()*2-1)*22;pos[i*3+1]=rng()*8;pos[i*3+2]=-60-rng()*1160;}
+ ambGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));}
+const ambFlies=new THREE.Points(ambGeo,new THREE.PointsMaterial({map:fireflyTex,color:0xffcf85,size:1.0,sizeAttenuation:true,transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending}));
+world.add(ambFlies);
+const ambSeed=[];
+for(let i=0;i<ambN;i++)ambSeed.push({ph:rng()*Math.PI*2,sp:0.2+rng()*0.6,amp:0.6+rng()*1.6});
+
+/* sparkle pool */
+const spkN=60;
+const spkGeo=new THREE.BufferGeometry();
+spkGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(spkN*3),3));
+const spkMat=new THREE.PointsMaterial({map:fireflyTex,color:0xffe9b0,size:1.5,sizeAttenuation:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+const sparkles=new THREE.Points(spkGeo,spkMat);sparkles.frustumCulled=false;world.add(sparkles);
+const spkState=[];for(let i=0;i<spkN;i++)spkState.push({life:0,pos:new THREE.Vector3(),vel:new THREE.Vector3()});
+function spawnSparkle(p,n=8){
+  for(let i=0;i<n;i++){
+    const s=spkState.find(s=>s.life<=0);if(!s)return;
+    s.life=0.5+rng()*0.3;s.pos.copy(p);s.vel.set((rng()*2-1)*1.6,(rng()*2-1)*1.6,(rng()*2-1)*1.6);
+  }
+}
+
+/* ---------- course data ---------- */
+const COURSE_END=-1230,CRUISE=4.5,CHAIN_EVERY=60,BRANCH_EVERY=60;
+const chains=[],branches=[],waterfalls=[],lanterns=[];
+let lastCkptIdx=0;
+const chainsN=Math.floor((-COURSE_END)/CHAIN_EVERY); // 20 chains, z -60..-1200
+
+/* firefly chains as sprites */
+const chainFlyMat=new THREE.SpriteMaterial({map:fireflyTex,color:0xffd27a,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending});
+for(let ci=0;ci<chainsN;ci++){
+  const cz=-60-ci*CHAIN_EVERY;
+  const flies=[];
+  const n=7;
+  for(let i=0;i<n;i++){
+    const sp=new THREE.Sprite(chainFlyMat);
+    sp.position.set((rng()*2-1)*3.2,1.1+rng()*2.4,cz+(rng()*2-1)*1.6);
+    sp.scale.set(0.55,0.55,1);
+    sp.userData={seed:rng()*Math.PI*2,on:true};
+    world.add(sp);flies.push(sp);
+  }
+  chains.push({z:cz,flies,picked:new Array(n).fill(false)});
+}
+
+/* branches */
+const branchMat=new THREE.MeshStandardMaterial({color:'#3a2a3a',roughness:1});
+const branchLeaf=new THREE.MeshStandardMaterial({color:'#2e4a40',roughness:1,flatShading:true});
+function makeBranch(x,y,len,angle){
+  const g=new THREE.Group();
+  const log=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,len,6),branchMat);
+  log.rotation.z=Math.PI/2;log.rotation.y=angle;g.add(log);
+  for(let i=0;i<3;i++){
+    const lb=new THREE.Mesh(new THREE.IcosahedronGeometry(0.5+rng()*0.4,0),branchLeaf);
+    lb.position.set((rng()*2-1)*len*0.35,rng()*0.6-0.2,(rng()*2-1)*0.5);
+    g.add(lb);
+  }
+  g.position.set(x,y,0);g.userData={x,y,len,angle};
+  return g;
+}
+for(let bi=0;bi<18;bi++){
+  const bz=-90-bi*BRANCH_EVERY;
+  const bx=(rng()*2-1)*2.6,by=4.5+rng()*1.8,len=4.2+rng()*1.6,ang=(rng()*2-1)*0.35;
+  const g=makeBranch(bx,by,len,ang);g.position.z=bz;g.userData.z=bz;
+  world.add(g);branches.push(g);
+  if(rng()<0.28){
+    const g2=makeBranch(-bx,by+0.6+rng()*1.2,len*0.8,-ang);g2.position.z=bz;g2.userData.z=bz;
+    world.add(g2);branches.push(g2);
+  }
+}
+/* collision helper: point to segment */
+function distSeg(px,py,pz,ax,ay,az,bx,by,bz){
+  const dx=bx-ax,dy=by-ay,dz=bz-az;
+  const t=clamp(((px-ax)*dx+(py-ay)*dy+(pz-az)*dz)/(dx*dx+dy*dy+dz*dz||1),0,1);
+  const qx=ax+dx*t,qy=ay+dy*t,qz=az+dz*t;
+  return Math.hypot(px-qx,py-qy,pz-qz);
+}
+
+/* waterfalls + updrafts */
+const fallMat=new THREE.MeshBasicMaterial({map:fallTex,color:0xbfe4ff,transparent:true,opacity:0.55,depthWrite:false,side:THREE.DoubleSide});
+for(let wi=0;wi<5;wi++){
+  const wz=-240-wi*240,wx=wi%2===0?-6.5:6.5;
+  const g=new THREE.Group();
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(3.4,7.2),fallMat.clone());
+  pl.position.set(wx,3.4,wz);pl.rotation.y=Math.PI;g.add(pl);
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(3.2,20),new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:0.35,depthWrite:false}));
+  pool.rotation.x=-Math.PI/2;pool.position.set(wx,-5.3,wz);g.add(pool);
+  for(let m=0;m<3;m++){
+    const msp=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,color:0xa8d8ff,transparent:true,opacity:0.3,depthWrite:false,fog:false}));
+    msp.position.set(wx+(rng()*2-1)*2,-4.6+rng()*1.4,wz+(rng()*2-1)*1.5);
+    msp.scale.set(5+rng()*3,3+rng()*2,1);g.add(msp);
+  }
+  world.add(g);
+  waterfalls.push({group:g,x:wx,z:wz,plane:pl});
+}
+
+/* checkpoint lanterns */
+const lampMat=new THREE.MeshStandardMaterial({color:0xffc46b,emissive:0xff9a3c,emissiveIntensity:2.2});
+const lampGlowMat=new THREE.SpriteMaterial({map:glowTex,color:0xffb347,transparent:true,opacity:0.75,depthWrite:false,blending:THREE.AdditiveBlending});
+function makeLantern(x,y,z){
+  const g=new THREE.Group();
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,1.9,6),branchMat);
+  post.position.y=0.95;g.add(post);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,8),lampMat);
+  lamp.position.y=2.05;g.add(lamp);
+  const glow=new THREE.Sprite(lampGlowMat);
+  glow.position.y=2.05;glow.scale.set(3,3,1);g.add(glow);
+  g.position.set(x,y,z);return g;
+}
+for(let li=0;li<5;li++){
+  const lz=-120-li*240;
+  const g=makeLantern(0,1.6,lz);g.userData.z=lz;
+  world.add(g);lanterns.push(g);
+}
+const startLantern=makeLantern(0,1.6,10);world.add(startLantern);
+
+/* goal: the Great Lantern Tree */
+const goalTree=new THREE.Group();
+const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.85,15,8),branchMat);
+trunk.position.y=4;goalTree.add(trunk);
+const goalLeaf=new THREE.MeshStandardMaterial({color:'#1e4a3a',roughness:1,flatShading:true});
+for(let i=0;i<9;i++){
+  const a=i/9*Math.PI*2;
+  const b=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2+rng()*1.6,0),goalLeaf);
+  b.position.set(Math.cos(a)*3.4*(0.7+rng()*0.5),10+rng()*5,Math.sin(a)*3.4*(0.7+rng()*0.5));
+  goalTree.add(b);
+}
+for(let i=0;i<12;i++){
+  const a=i/12*Math.PI*2;
+  const l=new THREE.Mesh(new THREE.SphereGeometry(0.2,8,6),lampMat);
+  l.position.set(Math.cos(a)*3.6,7.5+(i%3)*1.8,Math.sin(a)*3.6);
+  goalTree.add(l);
+}
+const bigGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb347,transparent:true,opacity:0.3,depthWrite:false,blending:THREE.AdditiveBlending}));
+bigGlow.position.set(0,11,0);bigGlow.scale.set(26,26,1);goalTree.add(bigGlow);
+goalTree.position.set(0,-5,COURSE_END);
+world.add(goalTree);
+
+/* ---------- the glider ---------- */
+const glider=new THREE.Group();
+const cream=new THREE.MeshStandardMaterial({color:0xf3e3c8,roughness:0.85});
+const belly=new THREE.MeshStandardMaterial({color:0xfff6ea,roughness:0.9});
+const dark=new THREE.MeshStandardMaterial({color:0x4a2f24,roughness:0.8});
+const wingMat=new THREE.MeshStandardMaterial({color:0x7a5f4a,roughness:0.8,side:THREE.DoubleSide});
+const scarfMat=new THREE.MeshStandardMaterial({color:0xff7e5f,roughness:0.7});
+const pink=new THREE.MeshStandardMaterial({color:0xe88a7a,roughness:0.6});
+
+const body=new THREE.Mesh(new THREE.SphereGeometry(0.42,20,14),cream);
+body.scale.set(1,0.85,1.2);glider.add(body);
+const bel=new THREE.Mesh(new THREE.SphereGeometry(0.36,16,12),belly);
+bel.scale.set(0.92,0.7,1.05);bel.position.set(0,-0.18,0.08);glider.add(bel);
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.3,18,12),cream);
+head.position.set(0,0.26,-0.42);glider.add(head);
+function eye(x){
+  const w=new THREE.Mesh(new THREE.SphereGeometry(0.095,12,10),belly);
+  w.position.set(x,0.36,-0.6);glider.add(w);
+  const p=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),dark);
+  p.position.set(x,0.37,-0.665);glider.add(p);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(0.016,6,6),belly);
+  h.position.set(x+0.02,0.395,-0.685);glider.add(h);
+}
+eye(0.12);eye(-0.12);
+const nose=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,8),pink);
+nose.position.set(0,0.24,-0.68);glider.add(nose);
+const blushL=new THREE.Mesh(new THREE.SphereGeometry(0.04,8,8),pink);blushL.position.set(-0.2,0.18,-0.56);glider.add(blushL);
+const blushR=blushL.clone();blushR.position.x=0.2;glider.add(blushR);
+function ear(x){
+  const e=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),cream);
+  e.scale.set(1,1.7,0.5);e.position.set(x,0.5,-0.42);e.rotation.z=x>0?-0.25:0.25;glider.add(e);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),dark);
+  tip.scale.set(1,1.2,0.5);tip.position.set(x,0.62,-0.42);glider.add(tip);
+}
+ear(0.16);ear(-0.16);
+function wing(side){
+  const shp=new THREE.Shape();
+  shp.moveTo(0,0);shp.quadraticCurveTo(0.5,0.42,1.25,0.3);shp.quadraticCurveTo(1.15,-0.12,0.9,-0.3);shp.quadraticCurveTo(0.45,-0.34,0,-0.28);
+  const geo=new THREE.ShapeGeometry(shp);
+  const wg=new THREE.Mesh(geo,wingMat);
+  wg.position.set(side*0.28,0.12,-0.28);
+  wg.rotation.y=side>0?0.25:-0.25;
+  wg.rotation.z=side>0?-0.08:0.08;
+  wg.userData.side=side;
+  return wg;
+}
+const wingL=wing(1),wingR=wing(-1);
+glider.add(wingL);glider.add(wingR);
+/* tail */
+const tailParts=[];
+for(let i=0;i<5;i++){
+  const t=new THREE.Mesh(new THREE.SphereGeometry(0.09-i*0.014,8,6),cream);
+  t.position.set(0,-0.05-i*0.16,0.62+i*0.22);
+  t.userData.baseX=0;t.userData.i=i;
+  glider.add(t);tailParts.push(t);
+}
+/* scarf */
+const scarfParts=[];
+for(let i=0;i<3;i++){
+  const s=new THREE.Mesh(new THREE.SphereGeometry(0.09-i*0.015,8,6),scarfMat);
+  s.scale.set(1,0.75,1.6);
+  s.position.set(0,0.3+i*0.02,0.12+i*0.3);
+  glider.add(s);scarfParts.push(s);
+}
+/* blob shadow */
+const blobShadow=new THREE.Sprite(new THREE.SpriteMaterial({map:shadowTex,transparent:true,opacity:0.4,depthWrite:false}));
+blobShadow.scale.set(1.7,1.7,1);blobShadow.position.y=-1.25;glider.add(blobShadow);
+glider.position.set(0,2.2,10);
+world.add(glider);
+
+/* ---------- input ---------- */
+const keys={};
+let lastGamma=null,lastBeta=null,baseGamma=null,baseBeta=null,gyroReady=false;
+let steerT=0,pitchT=0,steerS=0,pitchS=0,touchMode=false,touchDrag=null;
+window.addEventListener('deviceorientation',e=>{
+  if(e.gamma===null||e.beta===null)return;
+  lastGamma=e.gamma;lastBeta=e.beta;
+  if(baseGamma===null||baseBeta===null){baseGamma=e.gamma;baseBeta=e.beta;return;}
+  const dz=2.5;
+  const gs=lastGamma-baseGamma,bs=lastBeta-baseBeta;
+  const g=Math.sign(gs)*Math.max(0,Math.abs(gs)-dz),b=Math.sign(bs)*Math.max(0,Math.abs(bs)-dz);
+  steerT=clamp(g/30,-1,1);
+  pitchT=clamp(-b/30,-1,1); /* top away = dive */
+},true);
+function recenterGyro(){
+  if(lastGamma!==null&&lastBeta!==null){baseGamma=lastGamma;baseBeta=lastBeta;}
+  steerT=steerS=0;pitchT=pitchS=0;
+  const f=document.getElementById('centerFlash');
+  f.classList.add('show');setTimeout(()=>f.classList.remove('show'),900);
+}
+async function enableGyro(){
+  if(gyroReady||typeof DeviceOrientationEvent==='undefined')return;
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==='function'){
+      const p=await DeviceOrientationEvent.requestPermission();
+      if(p!=='granted')return;
+    }
+    gyroReady=true;
+  }catch(e){console.warn('gyro permission failed',e);}
+}
+addEventListener('keydown',e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(e.key==='r'||e.key==='R'){if(state==='end')hideEnd();reset();}
+  if(e.key==='m'||e.key==='M')toggleMusic();
+  if((e.key===' '||e.key==='Enter')&&state==='menu')begin();
+  if((e.key===' '||e.key==='Enter')&&state==='end'){hideEnd();reset();begin();}
+});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const cv=renderer.domElement;
+cv.addEventListener('touchstart',e=>{touchDrag={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+cv.addEventListener('touchmove',e=>{
+  if(!touchDrag)return;
+  const t=e.touches[0];
+  steerT=clamp((t.clientX-touchDrag.x)/80,-1,1);
+  pitchT=clamp(-(t.clientY-touchDrag.y)/80,-1,1);
+},{passive:true});
+cv.addEventListener('touchend',()=>{touchDrag=null;steerT=0;pitchT=0;},{passive:true});
+document.getElementById('recenter').onclick=recenterGyro;
+
+/* ---------- audio ---------- */
+let AC=null,master=null,musicOn=true,musicTimer=null,musicStep=0,windGain=null,windFreq=null;
+function initAudio(){
+  if(!AC){
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();master.gain.value=0.9;master.connect(AC.destination);
+    /* wind loop */
+    const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    let last=0;
+    for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*3.2;}
+    const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+    const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=380;bp.Q.value=0.7;
+    windGain=AC.createGain();windGain.gain.value=0;
+    src.connect(bp).connect(windGain).connect(master);src.start();
+    windFreq=bp.frequency;
+  }
+  if(AC.state==='suspended')AC.resume();
+}
+function tone(freq,dur,type,vol,when=0,slide=null){
+  if(!AC)return;
+  const t=AC.currentTime+when;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g).connect(master);o.start(t);o.stop(t+dur+0.02);
+}
+function noiseBurst(dur,vol,type='lowpass',f0=800,f1=800,when=0){
+  if(!AC)return;
+  const t=AC.currentTime+when,len=Math.max(1,Math.floor(AC.sampleRate*dur));
+  const buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const src=AC.createBufferSource();src.buffer=buf;
+  const f=AC.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(f).connect(g).connect(master);src.start(t);
+}
+const PENTA=[523.25,587.33,659.25,783.99,880,1046.5];
+function chime(step=0){tone(PENTA[(Math.floor(rng()*PENTA.length)+step)%PENTA.length],0.45,'sine',0.10);}
+function sfxBonk(){tone(170,0.22,'sine',0.3,0,60);noiseBurst(0.08,0.12,'lowpass',900,300);}
+function sfxSplash(){tone(480,0.5,'sine',0.16,0,110);noiseBurst(0.4,0.1,'lowpass',1400,200,0.05);}
+function sfxWhoosh(){noiseBurst(0.55,0.14,'bandpass',300,1500);}
+function sfxCkpt(){tone(660,0.3,'sine',0.09);tone(990,0.4,'sine',0.08,0.09);}
+function sfxWin(){[523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,0.5,'sine',0.09,i*0.11));}
+function sfxLose(){[440,349,262,196].forEach((f,i)=>tone(f,0.6,'sine',0.09,i*0.22));}
+function musicNote(freq,dur,when,vol){
+  if(!AC)return;
+  const t=AC.currentTime+when;
+  const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
+  o.type='triangle';f.type='lowpass';f.frequency.value=2200;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+dur+0.03);
+}
+function startMusic(){
+  if(!AC||musicTimer||!musicOn)return;
+  const seq=[220,261.63,329.63,392,440,392,329.63,261.63];
+  const step=()=>{
+    const t=AC.currentTime+0.08;
+    const n=seq[musicStep%seq.length];
+    musicNote(n,0.5,t,0.028);
+    if(musicStep%4===2)musicNote(n/2,0.7,t,0.02);
+    musicStep++;
+  };
+  step();musicTimer=setInterval(step,0.3*1000);
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+function toggleMusic(){
+  musicOn=!musicOn;
+  document.getElementById('sound').textContent='MUSIC: '+(musicOn?'ON':'OFF');
+  if(musicOn)startMusic();else stopMusic();
+}
+document.getElementById('sound').onclick=toggleMusic;
+function buzz(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern);}catch(e){}}
+
+/* ---------- game state ---------- */
+let state='menu';
+let glow=100,hearts=3,flyCount=0,distance=0,checkpointIdx=0,invuln=0,bonkTimer=0,stallWarned=false;
+const glowEl=document.getElementById('glow');
+let vy=0,vx=0,speed=CRUISE,clock=0,shake=0,inUpdraft=false,timeSinceBegin=0,gyroWarned=false;
+const START_Z=10,CHECK_EVERY=4,RIVER_Y=-5.5,GLOW_MAX=100;
+const FAST=Math.max(1,parseFloat(new URLSearchParams(location.search).get('fast'))||1);
+function reset(){
+  glider.position.set(0,2.2,START_Z);
+  vx=0;vy=0;speed=CRUISE;steerS=0;pitchS=0;steerT=0;pitchT=0;
+  glow=GLOW_MAX;hearts=3;flyCount=0;distance=0;checkpointIdx=0;invuln=0;bonkTimer=0;shake=0;
+  chains.forEach(c=>c.picked.fill(false));
+  document.getElementById('score').textContent=0;renderHearts();
+  if(state!=='menu'&&state!=='end'){ /* nothing extra */ }
+}
+function renderHearts(){
+  const el=document.getElementById('hearts');
+  el.innerHTML='';
+  for(let i=0;i<3;i++){
+    const s=document.createElement('span');
+    s.className='heart'+(i<hearts?'':' off');
+    s.textContent='♥';el.appendChild(s);
+  }
+}
+function flashText(t){
+  const el=document.getElementById('flash');
+  document.getElementById('flashText').textContent=t;
+  el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1100);
+}
+function begin(){
+  initAudio();startMusic();tone(330,0.16,'sine',0.06);
+  recenterGyro();enableGyro();
+  document.getElementById('start').classList.add('hidden');
+  reset();state='play';timeSinceBegin=0;gyroWarned=false;
+}
+function hideEnd(){document.getElementById('end').classList.add('hidden');}
+function showEnd(win){
+  state='end';
+  const d=Math.floor(distance/10);
+  const total=flyCount*10+d+hearts*100;
+  document.getElementById('endTitle').textContent=win?'HOME':'LOST TO THE MIST';
+  document.getElementById('endTag').textContent=win?'The Lantern Tree glows. The little glider is home.':
+    'The river took the last of the light. The nest waits.';
+  document.getElementById('sFlies').textContent=flyCount;
+  document.getElementById('sDist').textContent=d;
+  document.getElementById('sHearts').textContent=hearts;
+  document.getElementById('sTotal').textContent=total;
+  if(win)sfxWin();else sfxLose();
+  setTimeout(()=>document.getElementById('end').classList.remove('hidden'),win?1300:900);
+}
+document.getElementById('go').onclick=begin;
+document.getElementById('again').onclick=()=>{hideEnd();reset();begin();};
+
+/* ---------- course activation ---------- */
+function activate(){
+  const pz=glider.position.z;
+  for(const c of chains){
+    const active=pz-55<=c.z&&c.z<=pz+12;
+    for(let i=0;i<c.flies.length;i++){
+      c.flies[i].visible=active&&!c.picked[i];
+    }
+  }
+  for(const b of branches){
+    b.visible=(pz-b.userData.z)>-25&&(pz-b.userData.z)<55;
+  }
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dtBase=Math.min(0.033,(now-last)/1000);last=now;
+  for(let s=0;s<FAST;s++)step(dtBase);
+  renderer.render(scene,camera);
+}
+function step(dt){
+  clock+=dt;
+  const p=glider.position;
+
+  /* ambience anim */
+  waterTex.offset.y-=dt*0.05;
+  for(const w of waterfalls){w.plane.material.map.offset.y-=dt*0.55;}
+  for(const m of mists){m.position.x=m.userData.base.x+Math.sin(clock*m.userData.speed)*6;m.position.z=m.userData.base.z-clock*1.2;if(m.position.z<p.z-30)m.position.z+=1190;}
+  const ambPos=ambFlies.geometry.attributes.position.array;
+  for(let i=0;i<ambN;i++){
+    const s=ambSeed[i];
+    ambPos[i*3]+=Math.sin(clock*s.sp+s.ph)*s.amp*dt;
+    ambPos[i*3+1]+=Math.cos(clock*s.sp*0.8+s.ph)*0.35*dt;
+    ambPos[i*3+2]-=dt*0.8;
+    if(ambPos[i*3+2]<p.z-40)ambPos[i*3+2]=p.z+40+rng()*60;
+  }
+  ambFlies.geometry.attributes.position.needsUpdate=true;
+  /* sparkles */
+  {
+    const sp=spkGeo.attributes.position.array;let any=false,op=0;
+    for(let i=0;i<spkN;i++){
+      const s=spkState[i];
+      if(s.life>0){s.life-=dt;s.pos.addScaledVector(s.vel,dt);s.vel.multiplyScalar(0.96);
+        sp[i*3]=s.pos.x;sp[i*3+1]=s.pos.y;sp[i*3+2]=s.pos.z;op=Math.max(op,s.life);any=true;}
+    }
+    spkGeo.attributes.position.needsUpdate=true;
+    spkMat.opacity=op>0?Math.min(1,op*1.6):0;
+    if(!any)sparkles.visible=false;else sparkles.visible=true;
+  }
+  /* foreground leaves around player */
+  {
+    for(let i=0;i<fgCount;i++){
+      const a=fgAnchors[i];
+      let zz=p.z+a.off;
+      if(zz>p.z+15)zz-=66;
+      const sway=Math.sin(clock*a.sp+i)*0.12;
+      m4.compose(v3.set(a.x,Math.sin(clock*0.3+i)*0.4+a.y,zz),q.setFromEuler(eul.set(0,Math.PI,a.rot+sway)),s3.set(1,1,1));
+      fgLeaves.setMatrixAt(i,m4);
+    }
+    fgLeaves.instanceMatrix.needsUpdate=true;
+  }
+  /* firefly pulse */
+  {
+    const ts=clock*3;
+    for(const c of chains)for(let i=0;i<c.flies.length;i++){
+      const f=c.flies[i];if(!f.visible)continue;
+      const s=0.5+Math.sin(ts+f.userData.seed)*0.16;
+      f.scale.set(s,s,1);
+    }
+  }
+
+  if(state==='play'){
+    timeSinceBegin+=dt;
+    if(!gyroWarned&&timeSinceBegin>2.5&&!gyroReady){
+      gyroWarned=true;
+      if('ontouchstart' in window){touchMode=true;flashText('DRAG TO STEER');}
+      else flashText('KEYBOARD: A / D · W / S');
+    }
+
+    /* steering */
+    const kSteer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);
+    const kPitch=(keys.w||keys.arrowup?1:0)+(keys.s||keys.arrowdown?-1:0);
+    if(kSteer||kPitch){steerT=kSteer;pitchT=kPitch;}
+    steerS=lerp(steerS,steerT,1-Math.exp(-dt*8));
+    pitchS=lerp(pitchS,pitchT,1-Math.exp(-dt*5));
+
+    /* physics */
+    const stall=glow<=0;
+    const climbBase=pitchS*1.5;
+    let climb=stall?Math.min(0,climbBase)-0.9:climbBase;
+    let up=false;
+    for(const w of waterfalls){
+      if(Math.hypot(p.x-w.x,p.z-w.z)<3.5&&p.y<8){up=true;break;}
+    }
+    if(up){climb+=2.8;glow=Math.min(GLOW_MAX,glow+10*dt);
+      if(!inUpdraft){inUpdraft=true;sfxWhoosh();}
+    } else inUpdraft=false;
+
+    vy=lerp(vy,climb,1-Math.exp(-dt*3.2));
+    if(stall)vy-=5.5*dt;
+    vx=lerp(vx,steerS*3.4,1-Math.exp(-dt*4));
+    if(bonkTimer>0)bonkTimer-=dt;
+    const speedT=bonkTimer>0?2.6:CRUISE+(steerS*0.0)+(stall?1.4:0)+(pitchS<0?-pitchS*1.4:0);
+    speed=lerp(speed,speedT,1-Math.exp(-dt*2.2));
+    p.x+=vx*dt;
+    p.y+=vy*dt;
+    p.z-=speed*dt;
+
+    /* corridor soft clamp */
+    if(Math.abs(p.x)>22)p.x+=(-Math.sign(p.x))*Math.min(3*dt,Math.abs(p.x)-22);
+
+    /* glow drain */
+    const climbDrain=Math.max(0,pitchS)*6;
+    const diveRegen=pitchS<-0.4?2:0;
+    glow=clamp(glow-(3.9+climbDrain-diveRegen)*dt,0,GLOW_MAX);
+    glowEl.style.width=glow+'%';
+    glowEl.style.filter=glow<25?'brightness(1.4)':'none';
+    if(glow<=0&&!stallWarned){stallWarned=true;flashText('GLOW FADING — GRAB FIREFLIES');}
+    if(glow>12)stallWarned=false;
+
+    /* firefly pickup (per substep: speed-independent) */
+    for(let ci=0;ci<chains.length;ci++){
+      const c=chains[ci];
+      if(p.z-30>c.z||p.z+20<c.z)continue;
+      for(let i=0;i<c.flies.length;i++){
+        if(c.picked[i]||!c.flies[i].visible)continue;
+        const f=c.flies[i];
+        if(p.distanceTo(f.position)<1.45){
+          c.picked[i]=true;f.visible=false;
+          glow=Math.min(GLOW_MAX,glow+28);
+          flyCount++;spawnSparkle(f.position,7);
+          chime(flyCount%2);buzz(15);
+          document.getElementById('score').textContent=flyCount;
+        }
+      }
+    }
+
+    /* branch bonk (per substep: speed-independent) */
+    if(invuln<=0){
+      for(const b of branches){
+        if(bonkTimer>0)break;
+        if(!b.visible)continue;
+        const d=b.userData;
+        const len=d.len;
+        const ang=d.angle;
+        const ex=Math.cos(ang)*len/2,ez=Math.sin(ang)*len/2;
+        const dd=distSeg(p.x,p.y,p.z,d.x-ex,d.y,d.z-ez,d.x+ex,d.y,d.z+ez);
+        if(dd<0.85){
+          glow=Math.max(0,glow-18);bonkTimer=1.1;shake=0.35;
+          sfxBonk();buzz(40);spawnSparkle(p,6);
+          vy=-0.6;
+        }
+      }
+    }
+
+    distance=Math.max(distance,START_Z-p.z);
+
+    /* checkpoint lanterns */
+    for(let li=0;li<lanterns.length;li++){
+      const l=lanterns[li];
+      const lz=l.userData.z;
+      if(lz>p.z+2&&lz<p.z+16&&li>checkpointIdx-1){
+        checkpointIdx=li+1;
+        flashText('CHECKPOINT');sfxCkpt();buzz(30);
+      }
+    }
+    const ckptChain=checkpointIdx*240;
+    const respawnZ=ckptChain===0?START_Z+4:-120-ckptChain+240-12;
+
+    /* river */
+    if(p.y<RIVER_Y){
+      hearts--;
+      renderHearts();
+      sfxSplash();buzz([60,40,60]);shake=0.5;
+      if(hearts<=0){showEnd(false);}
+      else{
+        p.set(0,2.4,respawnZ);
+        vx=0;vy=0;speed=CRUISE;
+        glow=80;invuln=2.6;
+        chains.forEach(c=>c.picked.fill(false));
+        flashText('THE RIVER WAS COLD');
+      }
+    }
+    if(invuln>0){
+      invuln-=dt;
+      glider.visible=Math.floor(clock*10)%2===0;
+      if(invuln<=0)glider.visible=true;
+    }
+
+    /* goal */
+    if(Math.hypot(p.x,p.z-COURSE_END)<8&&p.y>1){
+      showEnd(true);
+    }
+  } else if(state==='end'){
+    /* gentle drift */
+    p.z-=speed*dt*0.2;
+    glider.rotation.z=Math.sin(clock*1.5)*0.08;
+  } else {
+    /* menu: idle bob */
+    p.y=2.2+Math.sin(clock*1.8)*0.12;
+    glider.rotation.z=Math.sin(clock*0.9)*0.06;
+  }
+
+  /* glider look */
+  const flap=Math.sin(clock*(state==='play'?9:4))*0.35;
+  wingL.rotation.z=-flap-0.12;
+  wingR.rotation.z=flap+0.12;
+  if(glow<=0){wingL.rotation.z-=0.35;wingR.rotation.z+=0.35;}
+  glider.rotation.z=lerp(glider.rotation.z,(state==='play'?-steerS*0.55:0),1-Math.exp(-dt*6));
+  glider.rotation.x=lerp(glider.rotation.x,state==='play'?clamp(vy*0.3,-0.55,0.6):Math.sin(clock*0.7)*0.05,1-Math.exp(-dt*5));
+  const stretch=1+clamp((speed-CRUISE)*0.045,-0.08,0.1);
+  body.scale.set(1,0.85*(2-stretch),1.2*stretch);
+  for(let i=0;i<tailParts.length;i++){
+    const t=tailParts[i];
+    t.position.y=-0.05-i*0.16+Math.sin(clock*2.2+i*0.7)*0.02;
+    t.position.z=0.62+i*0.22+Math.sin(clock*2.2+i*0.7)*0.03;
+  }
+  for(let i=0;i<scarfParts.length;i++){
+    const s=scarfParts[i];
+    s.rotation.x=Math.sin(clock*5+i*1.3)*0.35;
+    s.position.z=0.12+i*0.3+Math.sin(clock*5+i*1.3)*0.08;
+  }
+
+  /* camera */
+  const portrait=innerHeight>innerWidth;
+  const baseFov=portrait?72:60;
+  const fovT=clamp(baseFov+(speed-CRUISE)*1.3,baseFov-3,baseFov+5);
+  if(Math.abs(camera.fov-fovT)>0.05){camera.fov=fovT;camera.updateProjectionMatrix();}
+  const off=portrait?new THREE.Vector3(p.x*0.55,2.6,5.6):new THREE.Vector3(p.x*0.5,1.8,4.5);
+  const look=portrait?new THREE.Vector3(p.x*0.55,0.8,p.z-9):new THREE.Vector3(p.x*0.5,0.5,p.z-8);
+  camera.position.lerp(off,1-Math.exp(-dt*5));
+  camera.lookAt(look);
+  if(shake>0){
+    shake=Math.max(0,shake-dt*0.9);
+    camera.position.x+=(Math.random()-0.5)*shake*0.6;
+    camera.position.y+=(Math.random()-0.5)*shake*0.6;
+  }
+
+  /* wind audio */
+  if(AC&&windGain){
+    const target=state==='play'?0.05+speed*0.011:0.02;
+    windGain.gain.value=lerp(windGain.gain.value,target,0.05);
+    if(windFreq)windFreq.value=lerp(windFreq.value,300+speed*90,0.05);
+  }
+
+  activate();
+}
+function flashGlowDanger(){flashText('GLOW FADING — GRAB FIREFLIES');}
+renderHearts();
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+animate(performance.now());
+</script>
+</body>
+</html>
