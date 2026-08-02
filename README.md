@@ -2,7 +2,7 @@
 
 **A twilight river glide. Follow the fireflies home.**
 
-You are a little glider on a glowing river at dusk. Steer through the canopy, catch fireflies to keep your glow alive, ride waterfall updrafts, and follow the lantern-lit course home to the Great Lantern Tree at the end of the river.
+You are a baby sugar glider on a glowing river at dusk. Steer through the canopy, catch fireflies to keep your glow alive, ride waterfall updrafts, and follow the lantern-lit course home to the Great Lantern Tree at the end of the river.
 
 **▶ Play now: https://167.235.61.72.nip.io/emberglide/** — no install, no assets to load. Works best on a phone: tilt to steer. Desktop: A/D steer, W/S climb and dive.
 
