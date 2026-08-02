@@ -130,13 +130,13 @@ function makeTex(canvas,repeatX=1,repeatY=1){
 const fireflyTex=new THREE.CanvasTexture(radialTex(0.22,1,'#fffbe0','rgba(255,200,90,0)'));
 const glowTex=new THREE.CanvasTexture(radialTex(0.3,1,'#ffd9a8','rgba(255,150,90,0)'));
 const mistTex=new THREE.CanvasTexture(radialTex(0.15,1,'rgba(210,190,255,0.9)','rgba(190,160,255,0)'));
-const shadowTex=new THREE.CanvasTexture(radialTex(0.4,1,'rgba(10,5,20,0.55)','rgba(10,5,20,0)'));
+const shadowTex=new THREE.CanvasTexture(radialTex(0.4,1,'rgba(26,16,48,0.5)','rgba(26,16,48,0)'));
 
 function leafCanvas(){
   const c=document.createElement('canvas');c.width=c.height=128;
   const g=c.getContext('2d');
   const gr=g.createRadialGradient(64,64,6,64,64,62);
-  gr.addColorStop(0,'rgba(70,120,80,0.95)');gr.addColorStop(0.6,'rgba(40,86,62,0.85)');gr.addColorStop(1,'rgba(26,58,44,0)');
+  gr.addColorStop(0,'rgba(110,170,120,0.95)');gr.addColorStop(0.6,'rgba(70,130,95,0.85)');gr.addColorStop(1,'rgba(45,85,60,0)');
   g.fillStyle=gr;g.fillRect(0,0,128,128);
   return c;
 }
@@ -259,18 +259,18 @@ const riverMat=new THREE.ShaderMaterial({
 });
 const river=new THREE.Mesh(new THREE.PlaneGeometry(560,1500,48,96),riverMat);
 river.rotation.x=-Math.PI/2;river.position.set(0,-5.8,-580);world.add(river);
-const riverbed=new THREE.Mesh(new THREE.PlaneGeometry(560,1500),new THREE.MeshStandardMaterial({color:'#17102e'}));
+const riverbed=new THREE.Mesh(new THREE.PlaneGeometry(560,1500),new THREE.MeshStandardMaterial({color:'#2a2050'}));
 riverbed.rotation.x=-Math.PI/2;riverbed.position.set(0,-6.4,-580);world.add(riverbed);
 
 /* canopy layers above */
-for(const [y,rep,tint] of [[28,26,0x2c4a3f],[35,22,0x27403a],[43,18,0x23363f]]){
+for(const [y,rep,tint] of [[28,26,0x4a7a5e],[35,22,0x42664e],[43,18,0x3c5a66]]){
   const cp=new THREE.Mesh(new THREE.PlaneGeometry(900,1700),
     new THREE.MeshBasicMaterial({map:makeTex(leafCanvas(),rep,Math.round(rep*1.9)),alphaTest:0.45,side:THREE.DoubleSide,color:tint,transparent:true,depthWrite:false}));
   cp.rotation.x=-Math.PI/2;cp.position.set(0,y,-620);world.add(cp);
 }
 
 /* distant silhouette pines */
-const silMat=new THREE.MeshStandardMaterial({color:'#19122e',roughness:1,flatShading:true});
+const silMat=new THREE.MeshStandardMaterial({color:'#3a2f5e',roughness:1,flatShading:true});
 for(let i=0;i<64;i++){
   const h=9+rng()*10;
   const cone=new THREE.Mesh(new THREE.ConeGeometry(1.4+h*0.16,h,5),silMat);
@@ -282,11 +282,11 @@ for(let i=0;i<64;i++){
 /* near trees: instanced trunks + foliage */
 const trunkCount=130;
 const trunkGeo=new THREE.CylinderGeometry(0.16,0.3,5,6);
-const trunkMat=new THREE.MeshStandardMaterial({color:'#4a3558',roughness:1});
+const trunkMat=new THREE.MeshStandardMaterial({color:'#6a4a72',roughness:1});
 const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,trunkCount);
 const folCount=130;
 const folGeo=new THREE.IcosahedronGeometry(1.25,0);
-const folMat=new THREE.MeshStandardMaterial({color:'#3d5a4c',roughness:1,flatShading:true});
+const folMat=new THREE.MeshStandardMaterial({color:'#5a8a6a',roughness:1,flatShading:true});
 const foliage=new THREE.InstancedMesh(folGeo,folMat,folCount);
 const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),eul=new THREE.Euler(),v3=new THREE.Vector3(),s3=new THREE.Vector3();
 for(let i=0;i<trunkCount;i++){
@@ -303,7 +303,7 @@ for(let i=0;i<trunkCount;i++){
 trunks.instanceMatrix.needsUpdate=true;foliage.instanceMatrix.needsUpdate=true;
 const folColors=new Float32Array(folCount*3);
 for(let i=0;i<folCount;i++){
-  const c=new THREE.Color(0x2b4038).lerp(new THREE.Color(i%3===0?0x33504a:0x243a3c),rng()*0.7);
+  const c=new THREE.Color(0x4a7a5a).lerp(new THREE.Color(i%3===0?0x5f9a6a:0x3f6a58),rng()*0.7);
   folColors[i*3]=c.r;folColors[i*3+1]=c.g;folColors[i*3+2]=c.b;
 }
 foliage.instanceColor=new THREE.InstancedBufferAttribute(folColors,3);
@@ -334,7 +334,7 @@ for(let i=0;i<bankN;i++){
 bankTrunks.instanceMatrix.needsUpdate=true;bankFoliage.instanceMatrix.needsUpdate=true;
 const bankColors=new Float32Array(bankN*2*3);
 for(let i=0;i<bankN*2;i++){
-  const c=new THREE.Color(0x3d5a4c).lerp(new THREE.Color(i%2?0x44664f:0x3a5449),rng2()*0.6);
+  const c=new THREE.Color(0x5a8a6a).lerp(new THREE.Color(i%2?0x5f9a6a:0x4a7a5c),rng2()*0.6);
   bankColors[i*3]=c.r;bankColors[i*3+1]=c.g;bankColors[i*3+2]=c.b;
 }
 bankFoliage.instanceColor=new THREE.InstancedBufferAttribute(bankColors,3);
@@ -343,11 +343,11 @@ world.add(bankTrunks);world.add(bankFoliage);
 /* bushes + grass tufts along the banks */
 const bushN=44;
 const bushGeo=new THREE.IcosahedronGeometry(0.55,0);
-const bushMat=new THREE.MeshStandardMaterial({color:'#24403a',roughness:1,flatShading:true});
+const bushMat=new THREE.MeshStandardMaterial({color:'#3f6a52',roughness:1,flatShading:true});
 const bushes=new THREE.InstancedMesh(bushGeo,bushMat,bushN);
 const tuftN=56;
 const tuftGeo=new THREE.ConeGeometry(0.3,1.0,4);
-const tuftMat=new THREE.MeshStandardMaterial({color:'#2a4a3c',roughness:1,flatShading:true});
+const tuftMat=new THREE.MeshStandardMaterial({color:'#4a7a58',roughness:1,flatShading:true});
 const tufts=new THREE.InstancedMesh(tuftGeo,tuftMat,tuftN);
 for(let i=0;i<bushN;i++){
   const side=rng2()<0.5?-1:1;
@@ -367,14 +367,14 @@ for(let i=0;i<tuftN;i++){
 }
 bushes.instanceMatrix.needsUpdate=true;tufts.instanceMatrix.needsUpdate=true;
 const bushCol=new Float32Array(bushN*3),tuftCol=new Float32Array(tuftN*3);
-for(let i=0;i<bushN;i++){const c=new THREE.Color(0x24403a).lerp(new THREE.Color(0x33504a),rng2()*0.5);bushCol[i*3]=c.r;bushCol[i*3+1]=c.g;bushCol[i*3+2]=c.b;}
-for(let i=0;i<tuftN;i++){const c=new THREE.Color(0x2a4a3c).lerp(new THREE.Color(0x3a5a42),rng2()*0.5);tuftCol[i*3]=c.r;tuftCol[i*3+1]=c.g;tuftCol[i*3+2]=c.b;}
+for(let i=0;i<bushN;i++){const c=new THREE.Color(0x3f6a52).lerp(new THREE.Color(0x5a8a68),rng2()*0.5);bushCol[i*3]=c.r;bushCol[i*3+1]=c.g;bushCol[i*3+2]=c.b;}
+for(let i=0;i<tuftN;i++){const c=new THREE.Color(0x4a7a58).lerp(new THREE.Color(0x63905e),rng2()*0.5);tuftCol[i*3]=c.r;tuftCol[i*3+1]=c.g;tuftCol[i*3+2]=c.b;}
 bushes.instanceColor=new THREE.InstancedBufferAttribute(bushCol,3);
 tufts.instanceColor=new THREE.InstancedBufferAttribute(tuftCol,3);
 world.add(bushes);world.add(tufts);
 
 /* glow mushrooms on the banks */
-const mushN=16;
+const mushN=26;
 const mushGeo=new THREE.SphereGeometry(0.12,8,6);
 const mushMat=new THREE.MeshStandardMaterial({color:0xbfe8d0,emissive:0x59d9a8,emissiveIntensity:2.4});
 const mushrooms=new THREE.InstancedMesh(mushGeo,mushMat,mushN);
@@ -382,7 +382,8 @@ for(let i=0;i<mushN;i++){
   const side=rng2()<0.5?-1:1;
   const x=side*(2.2+rng2()*2.2),z=-90-rng2()*1130,y=-3.6+rng2()*2.2;
   eul.set(0,rng2()*Math.PI,0);q.setFromEuler(eul);
-  s3.set(1,1,1);
+  const ms=0.8+rng2()*1.2;
+  s3.set(ms,ms,ms);
   m4.compose(v3.set(x,y,z),q,s3);mushrooms.setMatrixAt(i,m4);
 }
 mushrooms.instanceMatrix.needsUpdate=true;
@@ -391,7 +392,7 @@ world.add(mushrooms);
 /* vines hanging from the canopy rim */
 const vineN=14;
 const vineGeo=new THREE.CylinderGeometry(0.035,0.05,1,5);
-const vineMat=new THREE.MeshStandardMaterial({color:'#2c3f38',roughness:1});
+const vineMat=new THREE.MeshStandardMaterial({color:'#4a5f52',roughness:1});
 const vines=new THREE.InstancedMesh(vineGeo,vineMat,vineN);
 for(let i=0;i<vineN;i++){
   const side=rng2()<0.5?-1:1;
@@ -402,27 +403,11 @@ for(let i=0;i<vineN;i++){
 }
 vines.instanceMatrix.needsUpdate=true;world.add(vines);
 
-/* bats + birds */
-const batWingGeo=new THREE.BufferGeometry();
-batWingGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,0,1.15,0.42,0,0.18,0.62,0]),3));
-batWingGeo.computeVertexNormals();
-const batBodyMat=new THREE.MeshStandardMaterial({color:'#241a33',roughness:1});
-const batWingMat=new THREE.MeshStandardMaterial({color:'#2c2138',roughness:1,side:THREE.DoubleSide});
-const bats=[];
-for(let i=0;i<6;i++){
-  const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.SphereGeometry(0.16,8,6),batBodyMat);
-  body.scale.set(1,0.8,1.3);g.add(body);
-  const wL=new THREE.Mesh(batWingGeo,batWingMat);wL.position.set(-0.05,0.06,0);g.add(wL);
-  const wR=new THREE.Mesh(batWingGeo,batWingMat);wR.rotation.y=Math.PI;wR.position.set(0.05,0.06,0);g.add(wR);
-  g.userData={wL,wR,ph:rng2()*Math.PI*2,sp:1.6+rng2()*1.2,scl:2.2+rng2()*1.8,off:rng2()*70};
-  g.scale.setScalar(g.userData.scl);
-  world.add(g);bats.push(g);
-}
+/* birds */
 const birdWingGeo=new THREE.BufferGeometry();
 birdWingGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,0,2.6,0.5,0,0.7,0.8,0]),3));
 birdWingGeo.computeVertexNormals();
-const birdMat=new THREE.MeshStandardMaterial({color:'#1c1630',roughness:1,side:THREE.DoubleSide});
+const birdMat=new THREE.MeshStandardMaterial({color:'#4a3f6a',roughness:1,side:THREE.DoubleSide});
 const birds=[];
 for(let i=0;i<3;i++){
   const g=new THREE.Group();
@@ -457,12 +442,12 @@ for(let i=0;i<7;i++){
 }
 
 /* ambient fireflies */
-const ambN=90;
+const ambN=340;
 const ambGeo=new THREE.BufferGeometry();
 {const pos=new Float32Array(ambN*3);
  for(let i=0;i<ambN;i++){pos[i*3]=(rng()*2-1)*22;pos[i*3+1]=rng()*8;pos[i*3+2]=-60-rng()*1160;}
  ambGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));}
-const ambFlies=new THREE.Points(ambGeo,new THREE.PointsMaterial({map:fireflyTex,color:0xffd990,size:1.6,sizeAttenuation:true,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+const ambFlies=new THREE.Points(ambGeo,new THREE.PointsMaterial({map:fireflyTex,color:0xffd990,size:2.0,sizeAttenuation:true,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
 world.add(ambFlies);
 const ambSeed=[];
 for(let i=0;i<ambN;i++)ambSeed.push({ph:rng()*Math.PI*2,sp:0.2+rng()*0.6,amp:0.6+rng()*1.6});
@@ -501,17 +486,33 @@ const chainHaloMat=new THREE.SpriteMaterial({map:glowTex,color:0xffa640,transpar
   window.__shaftMat=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),color:0xffc060,transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending});
 })();
 for(let ci=0;ci<chainsN;ci++){
-  const cz=-60-ci*CHAIN_EVERY;
+  const cz=-25-ci*CHAIN_EVERY;
   const flies=[];
   const shaft=new THREE.Sprite(window.__shaftMat);
   shaft.position.set(0,24,cz);shaft.scale.set(3.2,44,1);world.add(shaft);
-  const n=7;
+  const n=10;
   for(let i=0;i<n;i++){
     const sp=new THREE.Sprite(chainFlyMat);
-    const halo=new THREE.Sprite(chainHaloMat);halo.scale.set(3.0,3.0,1);sp.add(halo);
+    const halo=new THREE.Sprite(chainHaloMat);halo.scale.set(4.2,4.2,1);sp.add(halo);
     sp.position.set((rng()*2-1)*3.2,1.1+rng()*2.4,cz+(rng()*2-1)*1.6);
-    sp.scale.set(1.0,1.0,1);
+    sp.scale.set(1.4,1.4,1);
     sp.userData={seed:rng()*Math.PI*2,baseY:sp.position.y,on:true};
+    world.add(sp);flies.push(sp);
+  }
+  /* stragglers between clusters: continuous guidance */
+  for(let k=0;k<4;k++){
+    const sp=new THREE.Sprite(chainFlyMat);
+    const halo=new THREE.Sprite(chainHaloMat);halo.scale.set(3.6,3.6,1);sp.add(halo);
+    sp.position.set((rng2()*2-1)*2.5,0.8+rng2()*1.8,cz-30);
+    sp.userData={seed:rng2()*Math.PI*2,baseY:sp.position.y,on:true};
+    world.add(sp);flies.push(sp);
+  }
+  /* welcome duo right after takeoff */
+  if(ci===0)for(const [wx,wy,wz] of [[1.5,1.3,-8],[-1.6,2.1,-16]]){
+    const sp=new THREE.Sprite(chainFlyMat);
+    const halo=new THREE.Sprite(chainHaloMat);halo.scale.set(3.6,3.6,1);sp.add(halo);
+    sp.position.set(wx,wy,wz);
+    sp.userData={seed:rng2()*Math.PI*2,baseY:wy,on:true};
     world.add(sp);flies.push(sp);
   }
   chains.push({z:cz,flies,picked:new Array(n).fill(false)});
@@ -925,7 +926,7 @@ function step(dt){
     const ts=clock*3;
     for(const c of chains)for(let i=0;i<c.flies.length;i++){
       const f=c.flies[i];if(!f.visible)continue;
-      const s=1.3+Math.sin(ts+f.userData.seed)*0.3;
+      const s=2.2+Math.sin(ts+f.userData.seed)*0.45;
       f.scale.set(s,s,1);
       f.position.y=f.userData.baseY+Math.sin(ts*0.7+f.userData.seed)*0.25;
     }
@@ -1085,15 +1086,7 @@ function step(dt){
     s.position.z=0.12+i*0.3+Math.sin(clock*5+i*1.3)*0.08;
   }
 
-  /* bats + birds */
-  for(const b of bats){
-    const u=b.userData;
-    const t=clock*0.6+u.ph;
-    b.position.set(Math.sin(t*0.5)*4.5,3.6+Math.sin(t*1.3)*1.3,p.z-28-((clock*8+u.off)%90));
-    const flap=Math.sin(clock*u.sp+u.ph);
-    u.wL.rotation.z=flap*0.95;u.wR.rotation.z=-flap*0.95;
-    b.rotation.y=Math.sin(t*0.5)*0.4;
-  }
+  /* birds */
   for(const b of birds){
     const u=b.userData;
     const t=clock*0.25+u.ph;
