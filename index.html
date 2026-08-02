@@ -26,6 +26,7 @@ canvas{display:block}
 .btn:hover{background:#38205ecc}
 #recenter{display:none}
 #sound{display:block}
+#pause{display:none}
 .panel{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 120%,transparent 30%,#0d0722dd 88%);z-index:5;text-align:center}
 .card{max-width:480px;margin:0 22px;padding:38px 34px;border:1px solid #ffd98a44;background:#1c1136d9;border-radius:22px;box-shadow:0 24px 90px #0009,inset 0 1px 0 #ffffff1a;backdrop-filter:blur(6px)}
 .card h1{margin:0;font-size:52px;letter-spacing:.14em;color:#fff;text-shadow:0 0 34px #ff9a6a99,0 4px 22px #000a}
@@ -70,10 +71,11 @@ canvas{display:block}
     <div class="stat">HEARTS<br><span id="hearts"></span></div>
   </div>
   <div id="row">
-    <div id="tip"><span class="desktop-only">A / D STEER · W / S CLIMB &amp; DIVE · R RESTART · M MUSIC</span><span class="mobile-only">TILT TO GLIDE · TILT UP TO CLIMB · TILT DOWN TO DIVE · RECENTER IF IT DRIFTS</span></div>
+    <div id="tip"><span class="desktop-only">A / D STEER · W / S CLIMB &amp; DIVE · R RESTART · M MUSIC · P PAUSE</span><span class="mobile-only">TILT TO GLIDE · TILT UP TO CLIMB · TILT DOWN TO DIVE · RECENTER IF IT DRIFTS</span></div>
     <div style="display:flex;gap:10px">
       <button class="btn" id="recenter">RECENTER</button>
       <button class="btn" id="sound">MUSIC: ON</button>
+      <button class="btn" id="pause" style="display:none">PAUSE</button>
     </div>
   </div>
 </div>
@@ -742,6 +744,7 @@ addEventListener('keydown',e=>{
   keys[e.key.toLowerCase()]=true;
   if(e.key==='r'||e.key==='R'){if(state==='end')hideEnd();reset();}
   if(e.key==='m'||e.key==='M')toggleMusic();
+  if(e.key==='p'||e.key==='P')togglePause();
   if((e.key===' '||e.key==='Enter')&&state==='menu')begin();
   if((e.key===' '||e.key==='Enter')&&state==='end'){hideEnd();reset();begin();}
 });
@@ -836,16 +839,26 @@ function toggleMusic(){
   if(musicOn)startMusic();else stopMusic();
 }
 document.getElementById('sound').onclick=toggleMusic;
+function togglePause(){
+  if(state!=='play')return;
+  paused=!paused;
+  document.getElementById('pause').textContent=paused?'RESUME':'PAUSE';
+  if(paused){stopMusic();if(AC&&AC.state!=='suspended')AC.suspend();}
+  else{if(AC&&AC.state==='suspended')AC.resume();if(musicOn)startMusic();}
+}
+document.getElementById('pause').onclick=togglePause;
 function buzz(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern);}catch(e){}}
 
 /* ---------- game state ---------- */
 let state='menu';
+let paused=false;
 let glow=100,hearts=3,flyCount=0,distance=0,checkpointIdx=0,invuln=0,bonkTimer=0,stallWarned=false,lowWarned=false;
 const glowEl=document.getElementById('glow');
 let vy=0,vx=0,speed=CRUISE,clock=0,shake=0,inUpdraft=false,timeSinceBegin=0,gyroWarned=false;
 const START_Z=10,CHECK_EVERY=4,RIVER_Y=-5.5,GLOW_MAX=100;
 const FAST=Math.max(1,parseFloat(new URLSearchParams(location.search).get('fast'))||1);
 function reset(){
+  paused=false;const pauseEl=document.getElementById('pause');if(pauseEl)pauseEl.textContent='PAUSE';
   glider.position.set(0,2.2,START_Z);
   vx=0;vy=0;speed=CRUISE;steerS=0;pitchS=0;steerT=0;pitchT=0;
   glow=GLOW_MAX;hearts=3;flyCount=0;distance=0;checkpointIdx=0;invuln=0;bonkTimer=0;shake=0;lowWarned=false;
@@ -872,10 +885,12 @@ function begin(){
   recenterGyro();enableGyro();
   document.getElementById('start').classList.add('hidden');
   reset();state='play';timeSinceBegin=0;gyroWarned=false;
+  document.getElementById('pause').style.display='block';
 }
 function hideEnd(){document.getElementById('end').classList.add('hidden');}
 function showEnd(win){
-  state='end';
+  state='end';paused=false;
+  document.getElementById('pause').style.display='none';
   const d=Math.floor(distance/10);
   const total=flyCount*10+d+hearts*100;
   document.getElementById('endTitle').textContent=win?'HOME':'LOST TO THE MIST';
@@ -910,6 +925,7 @@ let last=performance.now();
 function animate(now){
   requestAnimationFrame(animate);
   const dtBase=Math.min(0.033,(now-last)/1000);last=now;
+  if(paused)return;
   for(let s=0;s<FAST;s++)step(dtBase);
   renderer.render(scene,camera);
 }

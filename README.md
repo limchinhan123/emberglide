@@ -36,6 +36,7 @@ You are a baby sugar glider on a glowing river at dusk. Steer through the canopy
 | A / D | Steer left / right |
 | R | Restart |
 | M | Music on/off |
+| P | Pause / resume (also the PAUSE button) |
 
 ## How it's built, and what the build taught me
 
