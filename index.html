@@ -578,6 +578,24 @@ for(let wi=0;wi<5;wi++){
   waterfalls.push({group:g,x:wx,z:wz,plane:pl});
 }
 
+/* v2.4: more waterfalls between the originals (own rng stream: course untouched) */
+const rng4=mulberry32(20260805);
+for(let wi=0;wi<5;wi++){
+  const wz=-120-wi*240,wx=wi%2===0?6.5:-6.5;
+  const g=new THREE.Group();
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(3.4,7.2),fallMat.clone());
+  pl.position.set(wx,3.4,wz);pl.rotation.y=Math.PI;g.add(pl);
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(3.2,20),new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:0.35,depthWrite:false}));
+  pool.rotation.x=-Math.PI/2;pool.position.set(wx,-5.3,wz);g.add(pool);
+  for(let m=0;m<3;m++){
+    const msp=new THREE.Sprite(new THREE.SpriteMaterial({map:mistTex,color:0xa8d8ff,transparent:true,opacity:0.3,depthWrite:false,fog:false}));
+    msp.position.set(wx+(rng4()*2-1)*2,-4.6+rng4()*1.4,wz+(rng4()*2-1)*1.5);
+    msp.scale.set(5+rng4()*3,3+rng4()*2,1);g.add(msp);
+  }
+  world.add(g);
+  waterfalls.push({group:g,x:wx,z:wz,plane:pl});
+}
+
 /* checkpoint lanterns */
 const lampMat=new THREE.MeshStandardMaterial({color:0xffc46b,emissive:0xff9a3c,emissiveIntensity:2.2});
 const lampGlowMat=new THREE.SpriteMaterial({map:glowTex,color:0xffb347,transparent:true,opacity:0.75,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -778,6 +796,12 @@ function noiseBurst(dur,vol,type='lowpass',f0=800,f1=800,when=0){
 }
 const PENTA=[523.25,587.33,659.25,783.99,880,1046.5];
 function chime(step=0){tone(PENTA[(Math.floor(rng()*PENTA.length)+step)%PENTA.length],0.45,'sine',0.10);}
+function sfxTwinkle(step=0){
+  const base=[1046.5,1174.66,1318.51][step%3];
+  tone(base,0.22,'sine',0.07,0,base*1.5);
+  tone(base*1.5,0.16,'sine',0.045,0.05,base*2);
+  tone(base*2,0.12,'sine',0.025,0.1);
+}
 function sfxBonk(){tone(170,0.22,'sine',0.3,0,60);noiseBurst(0.08,0.12,'lowpass',900,300);}
 function sfxSplash(){tone(480,0.5,'sine',0.16,0,110);noiseBurst(0.4,0.1,'lowpass',1400,200,0.05);}
 function sfxWhoosh(){noiseBurst(0.55,0.14,'bandpass',300,1500);}
@@ -1001,7 +1025,7 @@ function step(dt){
           c.picked[i]=true;f.visible=false;
           glow=Math.min(GLOW_MAX,glow+28);
           flyCount++;spawnSparkle(f.position,7);
-          chime(flyCount%2);buzz(15);
+          sfxTwinkle(flyCount%3);
           document.getElementById('score').textContent=flyCount;
         }
       }
@@ -1063,6 +1087,7 @@ function step(dt){
 
     /* goal */
     if(Math.hypot(p.x,p.z-COURSE_END)<8&&p.y>1){
+      spawnSparkle(new THREE.Vector3(0,6,COURSE_END),55);
       showEnd(true);
     }
   } else if(state==='end'){
